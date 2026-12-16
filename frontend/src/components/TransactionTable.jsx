@@ -1,3 +1,4 @@
+
 import {
   Utensils,
   Car,
@@ -5,9 +6,11 @@ import {
   House,
   CircleDollarSign,
   Receipt,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 
-function TransactionTable({ transactions }) {
+function TransactionTable({ transactions, onEdit, onDelete }) {
   const getIcon = (category) => {
     const icons = {
       Food: Utensils,
@@ -46,13 +49,14 @@ function TransactionTable({ transactions }) {
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[600px] text-left">
+        <table className="w-full min-w-[750px] text-left">
           <thead className="border-y border-slate-800 bg-slate-900/40">
             <tr className="text-xs text-slate-500">
               <th className="px-5 py-4 font-medium">Transaction</th>
               <th className="px-5 py-4 font-medium">Category</th>
               <th className="px-5 py-4 font-medium">Date</th>
               <th className="px-5 py-4 text-right font-medium">Amount</th>
+              <th className="px-5 py-4 text-center font-medium">Actions</th>
             </tr>
           </thead>
 
@@ -95,6 +99,28 @@ function TransactionTable({ transactions }) {
                     {transaction.type === "income" ? "+" : "-"} Rs.{" "}
                     {Number(transaction.amount).toLocaleString("en-US")}
                   </td>
+
+                  <td className="px-5 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(transaction)}
+                        title="Edit transaction"
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-700 p-2 text-indigo-400 transition hover:border-indigo-500 hover:bg-indigo-500/10"
+                      >
+                        <Pencil size={16} />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onDelete(transaction)}
+                        title="Delete transaction"
+                        className="inline-flex items-center justify-center rounded-lg border border-slate-700 p-2 text-rose-400 transition hover:border-rose-500 hover:bg-rose-500/10"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               );
             })}
@@ -102,7 +128,7 @@ function TransactionTable({ transactions }) {
             {transactions.length === 0 && (
               <tr>
                 <td
-                  colSpan="4"
+                  colSpan="5"
                   className="px-5 py-8 text-center text-sm text-slate-500"
                 >
                   No transactions found.

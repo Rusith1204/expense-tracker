@@ -1,3 +1,4 @@
+
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -14,7 +15,7 @@ const menuItems = [
   { label: "Settings", icon: Settings },
 ];
 
-function Sidebar() {
+function Sidebar({ activePage = "Dashboard", onNavigate }) {
   return (
     <aside className="flex min-h-screen w-64 shrink-0 flex-col border-r border-slate-800 bg-[#0d1423] p-5">
       <div className="mb-12 flex items-center gap-3">
@@ -33,14 +34,17 @@ function Sidebar() {
       </p>
 
       <nav className="flex-1 space-y-2">
-        {menuItems.map((item, index) => {
+        {menuItems.map((item) => {
           const Icon = item.icon;
+          const isActive = activePage === item.label;
 
           return (
             <button
               key={item.label}
+              type="button"
+              onClick={() => onNavigate?.(item.label)}
               className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
-                index === 0
+                isActive
                   ? "bg-indigo-500/15 text-indigo-400"
                   : "text-slate-400 hover:bg-slate-800 hover:text-white"
               }`}

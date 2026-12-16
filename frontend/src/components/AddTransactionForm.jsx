@@ -13,12 +13,14 @@ function getTodayDate() {
 }
 
 function AddTransactionForm({ onClose, onTransactionAdded }) {
+  const today = getTodayDate();
+
   const [formData, setFormData] = useState({
     type: "expense",
     amount: "",
     category: "Food",
     description: "",
-    date: getTodayDate(),
+    date: today,
   });
 
   const [loading, setLoading] = useState(false);
@@ -31,15 +33,39 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
       ...previousData,
       [name]: value,
     }));
+
+    if (error) {
+      setError("");
+    }
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
-    if (!Number.isFinite(Number(formData.amount)) ||
-        Number(formData.amount) <= 0) {
+    const amount = Number(formData.amount);
+
+    if (
+      formData.amount.trim() === "" ||
+      !Number.isFinite(amount) ||
+      amount <= 0
+    ) {
       setError("Please enter a valid amount greater than zero.");
+      return;
+    }
+
+    if (!formData.category.trim()) {
+      setError("Please select a category.");
+      return;
+    }
+
+    if (!formData.date) {
+      setError("Please select a transaction date.");
+      return;
+    }
+
+    if (formData.date > today) {
+      setError("Future dates are not allowed.");
       return;
     }
 
@@ -48,7 +74,7 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
 
       await addTransaction({
         ...formData,
-        amount: Number(formData.amount),
+        amount,
       });
 
       await onTransactionAdded();
@@ -64,7 +90,6 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
       <div className="w-full max-w-lg rounded-2xl border border-slate-700 bg-[#111b2d] p-6 shadow-2xl">
 
-        {/* Form Header */}
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold text-white">
@@ -78,16 +103,16 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white"
+            disabled={loading}
+            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+            aria-label="Close form"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Transaction Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
 
-          {/* Transaction Type */}
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-300">
               Transaction Type
@@ -97,14 +122,14 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
               name="type"
               value={formData.type}
               onChange={handleChange}
-              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500"
+              disabled={loading}
+              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500 disabled:opacity-50"
             >
               <option value="expense">Expense</option>
               <option value="income">Income</option>
             </select>
           </div>
 
-          {/* Amount */}
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-300">
               Amount (Rs.)
@@ -119,11 +144,11 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
               min="0.01"
               step="0.01"
               required
-              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500"
+              disabled={loading}
+              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500 disabled:opacity-50"
             />
           </div>
 
-          {/* Category */}
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-300">
               Category
@@ -133,7 +158,8 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
               name="category"
               value={formData.category}
               onChange={handleChange}
-              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500"
+              disabled={loading}
+              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500 disabled:opacity-50"
             >
               <option value="Food">Food</option>
               <option value="Transport">Transport</option>
@@ -147,7 +173,6 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
             </select>
           </div>
 
-          {/* Description */}
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-300">
               Description
@@ -159,14 +184,15 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
               value={formData.description}
               onChange={handleChange}
               placeholder="e.g. Lunch, Monthly salary..."
-              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500"
+              disabled={loading}
+              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500 disabled:opacity-50"
             />
           </div>
 
-          {/* Date */}
+          {/* Transaction Date */}
           <div>
             <label className="mb-2 block text-sm font-medium text-slate-300">
-              Date
+              Transaction Date
             </label>
 
             <input
@@ -174,19 +200,26 @@ function AddTransactionForm({ onClose, onTransactionAdded }) {
               name="date"
               value={formData.date}
               onChange={handleChange}
+              max={today}
               required
-              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500"
+              disabled={loading}
+              className="w-full rounded-xl border border-slate-700 bg-[#0d1423] px-4 py-3 text-white outline-none focus:border-indigo-500 disabled:opacity-50"
             />
+
+            <p className="mt-1 text-xs text-slate-500">
+              You can select today or any previous date.
+            </p>
           </div>
 
-          {/* Error Message */}
           {error && (
-            <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-400">
+            <p
+              role="alert"
+              className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-sm text-rose-400"
+            >
               {error}
             </p>
           )}
 
-          {/* Buttons */}
           <div className="flex gap-3 pt-2">
             <button
               type="button"
