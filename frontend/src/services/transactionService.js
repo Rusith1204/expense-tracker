@@ -51,3 +51,18 @@ export async function updateTransaction(id, transactionData) {
 
   return result;
 }
+
+// Delete a transaction
+export async function deleteTransaction(id) {
+  const response = await fetch(`${API_URL}/${id}`, {
+    method: "DELETE",
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to delete transaction");
+  }
+
+  return result;
+}
