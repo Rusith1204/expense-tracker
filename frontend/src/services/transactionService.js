@@ -1,5 +1,7 @@
+
 const API_URL = "/api/transactions";
 
+// Get all transactions
 export async function getTransactions() {
   const response = await fetch(API_URL);
 
@@ -10,4 +12,23 @@ export async function getTransactions() {
   const result = await response.json();
 
   return result.data;
+}
+
+// Add a new transaction
+export async function addTransaction(transactionData) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(transactionData),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to add transaction");
+  }
+
+  return result;
 }
