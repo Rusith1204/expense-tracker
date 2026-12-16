@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+
 import {
   Bell,
   CalendarDays,
@@ -20,6 +21,9 @@ import CategoryChart from "../components/CategoryChart";
 import TransactionTable from "../components/TransactionTable";
 import AddTransactionForm from "../components/AddTransactionForm";
 import EditTransactionForm from "../components/EditTransactionForm";
+import TransactionsPage from "./TransactionsPage";
+import ReportsPage from "./ReportsPage";
+import SettingsPage from "./SettingsPage";
 
 import {
   getTransactions,
@@ -27,6 +31,8 @@ import {
 } from "../services/transactionService";
 
 function Dashboard() {
+  const [activePage, setActivePage] = useState("Dashboard");
+
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -155,22 +161,18 @@ function Dashboard() {
         transaction.category || ""
       ).toLowerCase();
 
-      // Search filter
       const matchesSearch =
         description.includes(searchValue) ||
         category.includes(searchValue);
 
-      // Income / Expense filter
       const matchesType =
         typeFilter === "all" ||
         transaction.type === typeFilter;
 
-      // Category filter
       const matchesCategory =
         categoryFilter === "all" ||
         transaction.category === categoryFilter;
 
-      // Date range filter
       const transactionDate = getLocalDateString(transaction.date);
 
       const matchesStartDate =
@@ -235,410 +237,455 @@ function Dashboard() {
 
   return (
     <div className="flex min-h-screen bg-[#090e1a] text-white">
+
+      {/* Sidebar */}
       <div className="hidden md:block">
-        <Sidebar />
+        <Sidebar
+          activePage={activePage}
+          onNavigate={setActivePage}
+        />
       </div>
 
       <main className="min-w-0 flex-1 p-5 md:p-8">
 
-        {/* Header */}
-        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-sm text-slate-400">Welcome back!</p>
+        {/* Dashboard Page */}
+        {activePage === "Dashboard" ? (
+          <>
+            {/* Dashboard Header */}
+            <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <p className="text-sm text-slate-400">
+                  Welcome back!
+                </p>
 
-            <h1 className="mt-1 text-2xl font-bold text-white md:text-3xl">
-              Dashboard
-            </h1>
+                <h1 className="mt-1 text-2xl font-bold text-white md:text-3xl">
+                  Dashboard
+                </h1>
 
-            <p className="mt-2 text-sm text-slate-500">
-              Here's what's happening with your finances.
-            </p>
-          </div>
+                <p className="mt-2 text-sm text-slate-500">
+                  Here's what's happening with your finances.
+                </p>
+              </div>
 
-          <div className="flex items-center gap-3">
-            {/* Search with live results */}
-            <div className="relative">
-              <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#111b2d] px-4 py-3 text-sm text-slate-400 transition focus-within:border-indigo-500">
-                <Search size={17} className="shrink-0" />
+              <div className="flex items-center gap-3">
 
-                <input
-                  type="text"
-                  value={searchTerm}
-                  onChange={(event) =>
-                    setSearchTerm(event.target.value)
-                  }
-                  placeholder="Search transactions..."
-                  className="w-32 bg-transparent text-sm text-white outline-none placeholder:text-slate-500 sm:w-48"
-                  aria-label="Search transactions"
-                />
+                {/* Search with live results */}
+                <div className="relative">
+                  <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#111b2d] px-4 py-3 text-sm text-slate-400 transition focus-within:border-indigo-500">
+                    <Search size={17} className="shrink-0" />
 
-                {searchTerm && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchTerm("")}
-                    className="text-slate-500 transition hover:text-white"
-                    aria-label="Clear search"
-                  >
-                    <X size={16} />
-                  </button>
+                    <input
+                      type="text"
+                      value={searchTerm}
+                      onChange={(event) =>
+                        setSearchTerm(event.target.value)
+                      }
+                      placeholder="Search transactions..."
+                      className="w-32 bg-transparent text-sm text-white outline-none placeholder:text-slate-500 sm:w-48"
+                      aria-label="Search transactions"
+                    />
+
+                    {searchTerm && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchTerm("")}
+                        className="text-slate-500 transition hover:text-white"
+                        aria-label="Clear search"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+
+                  {searchTerm.trim() && (
+                    <div className="absolute right-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-700 bg-[#111b2d] shadow-2xl shadow-black/40">
+
+                      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                          Search Results
+                        </p>
+
+                        <span className="rounded-full bg-indigo-500/15 px-2 py-1 text-xs font-medium text-indigo-300">
+                          {filteredTransactions.length} found
+                        </span>
+                      </div>
+
+                      {filteredTransactions.length > 0 ? (
+                        <div className="max-h-80 overflow-y-auto">
+                          {filteredTransactions.slice(0, 8).map((transaction) => (
+                            <button
+                              key={transaction._id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedTransaction(transaction);
+                                setSearchTerm("");
+                              }}
+                              className="flex w-full items-center justify-between gap-3 border-b border-slate-800/70 px-4 py-3 text-left transition last:border-b-0 hover:bg-slate-800/70"
+                            >
+                              <div className="min-w-0">
+                                <p className="truncate text-sm font-medium text-white">
+                                  {transaction.description || transaction.category}
+                                </p>
+
+                                <p className="mt-1 text-xs text-slate-500">
+                                  {transaction.category} ·{" "}
+                                  {new Date(transaction.date).toLocaleDateString("en-GB")}
+                                </p>
+                              </div>
+
+                              <span
+                                className={`shrink-0 text-sm font-semibold ${
+                                  transaction.type === "income"
+                                    ? "text-emerald-400"
+                                    : "text-rose-400"
+                                }`}
+                              >
+                                {transaction.type === "income" ? "+" : "-"} Rs.{" "}
+                                {Number(transaction.amount).toLocaleString("en-US")}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="px-4 py-8 text-center">
+                          <Search size={22} className="mx-auto mb-2 text-slate-600" />
+
+                          <p className="text-sm font-medium text-slate-300">
+                            No transactions found
+                          </p>
+
+                          <p className="mt-1 text-xs text-slate-500">
+                            Try changing your search or filters.
+                          </p>
+                        </div>
+                      )}
+
+                      {filteredTransactions.length > 8 && (
+                        <p className="border-t border-slate-800 px-4 py-2 text-center text-xs text-slate-500">
+                          Showing first 8 results. See all results below.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-[#111b2d] p-3 text-slate-400">
+                  <Bell size={19} />
+                </div>
+
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500 font-semibold text-white">
+                  R
+                </div>
+              </div>
+            </header>
+
+            {/* Financial Overview */}
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-white">
+                Financial Overview
+              </h2>
+
+              <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#111b2d] px-3 py-2 text-xs text-slate-400">
+                <CalendarDays size={15} />
+                November 2026
+              </div>
+            </div>
+
+            {/* Add Transaction Button */}
+            <div className="mb-6 flex justify-end">
+              <button
+                onClick={() => setShowAddForm(true)}
+                className="flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600"
+              >
+                <Plus size={18} />
+                Add Transaction
+              </button>
+            </div>
+
+            {/* Summary Cards */}
+            <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <SummaryCard
+                title="Total Balance"
+                amount={formatCurrency(totalBalance)}
+                change="Live data"
+                type="balance"
+              />
+
+              <SummaryCard
+                title="Total Income"
+                amount={formatCurrency(totalIncome)}
+                change="Live data"
+                type="income"
+              />
+
+              <SummaryCard
+                title="Total Expenses"
+                amount={formatCurrency(totalExpenses)}
+                change="Live data"
+                type="expense"
+              />
+            </section>
+
+            {/* Charts */}
+            <section className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-3">
+              <div className="xl:col-span-2">
+                {loading ? (
+                  <div className="rounded-2xl border border-slate-800 bg-[#111b2d] p-8 text-center text-slate-400">
+                    Loading chart data...
+                  </div>
+                ) : (
+                  <ExpenseChart transactions={transactions} />
                 )}
               </div>
 
-              {searchTerm.trim() && (
-                <div className="absolute right-0 top-full z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-700 bg-[#111b2d] shadow-2xl shadow-black/40">
-                  <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                      Search Results
-                    </p>
+              {!loading && (
+                <CategoryChart transactions={transactions} />
+              )}
+            </section>
 
-                    <span className="rounded-full bg-indigo-500/15 px-2 py-1 text-xs font-medium text-indigo-300">
-                      {filteredTransactions.length} found
-                    </span>
-                  </div>
+            {/* Recent Transactions and Filters */}
+            <section>
+              {loading ? (
+                <div className="rounded-2xl border border-slate-800 bg-[#111b2d] p-8 text-center text-slate-400">
+                  Loading transactions...
+                </div>
+              ) : error ? (
+                <div className="rounded-2xl border border-rose-500/30 bg-[#111b2d] p-8 text-center text-rose-400">
+                  {error}
+                </div>
+              ) : (
+                <>
+                  {/* Filter Panel */}
+                  <div className="mb-5 rounded-2xl border border-slate-800 bg-[#111b2d] p-5">
 
-                  {filteredTransactions.length > 0 ? (
-                    <div className="max-h-80 overflow-y-auto">
-                      {filteredTransactions.slice(0, 8).map((transaction) => (
+                    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <Filter size={18} className="text-indigo-400" />
+
+                        <div>
+                          <h2 className="font-semibold text-white">
+                            Filter Transactions
+                          </h2>
+
+                          <p className="mt-1 text-xs text-slate-500">
+                            Find transactions using multiple filters
+                          </p>
+                        </div>
+                      </div>
+
+                      {hasActiveFilters && (
                         <button
-                          key={transaction._id}
                           type="button"
-                          onClick={() => {
-                            setSelectedTransaction(transaction);
-                            setSearchTerm("");
-                          }}
-                          className="flex w-full items-center justify-between gap-3 border-b border-slate-800/70 px-4 py-3 text-left transition last:border-b-0 hover:bg-slate-800/70"
+                          onClick={clearFilters}
+                          className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-rose-500/50 hover:text-rose-400"
                         >
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-white">
-                              {transaction.description || transaction.category}
-                            </p>
+                          <RotateCcw size={14} />
+                          Clear Filters
+                        </button>
+                      )}
+                    </div>
 
-                            <p className="mt-1 text-xs text-slate-500">
-                              {transaction.category} ·{" "}
-                              {new Date(transaction.date).toLocaleDateString("en-GB")}
-                            </p>
-                          </div>
+                    {/* Transaction Type */}
+                    <div className="mb-5">
+                      <label className="mb-2 block text-xs font-medium text-slate-400">
+                        Transaction Type
+                      </label>
 
-                          <span
-                            className={`shrink-0 text-sm font-semibold ${
-                              transaction.type === "income"
-                                ? "text-emerald-400"
-                                : "text-rose-400"
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          { label: "All", value: "all" },
+                          { label: "Income", value: "income" },
+                          { label: "Expense", value: "expense" },
+                        ].map((filter) => (
+                          <button
+                            key={filter.value}
+                            type="button"
+                            onClick={() => setTypeFilter(filter.value)}
+                            className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
+                              typeFilter === filter.value
+                                ? "border-indigo-500 bg-indigo-500/15 text-indigo-300"
+                                : "border-slate-700 text-slate-400 hover:bg-slate-800"
                             }`}
                           >
-                            {transaction.type === "income" ? "+" : "-"} Rs.{" "}
-                            {Number(transaction.amount).toLocaleString("en-US")}
-                          </span>
-                        </button>
-                      ))}
+                            {filter.label}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  ) : (
-                    <div className="px-4 py-8 text-center">
-                      <Search size={22} className="mx-auto mb-2 text-slate-600" />
 
-                      <p className="text-sm font-medium text-slate-300">
-                        No transactions found
-                      </p>
+                    {/* Category and Date Filters */}
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
 
-                      <p className="mt-1 text-xs text-slate-500">
-                        Try changing your search or filters.
-                      </p>
+                      <div>
+                        <label
+                          htmlFor="categoryFilter"
+                          className="mb-2 block text-xs font-medium text-slate-400"
+                        >
+                          Category
+                        </label>
+
+                        <select
+                          id="categoryFilter"
+                          value={categoryFilter}
+                          onChange={(event) =>
+                            setCategoryFilter(event.target.value)
+                          }
+                          className="w-full rounded-xl border border-slate-700 bg-[#0b1424] px-3 py-3 text-sm text-white outline-none transition focus:border-indigo-500"
+                        >
+                          <option value="all">All Categories</option>
+
+                          {categories.map((category) => (
+                            <option key={category} value={category}>
+                              {category}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="startDate"
+                          className="mb-2 block text-xs font-medium text-slate-400"
+                        >
+                          From Date
+                        </label>
+
+                        <input
+                          id="startDate"
+                          type="date"
+                          value={startDate}
+                          max={endDate || undefined}
+                          onChange={(event) =>
+                            setStartDate(event.target.value)
+                          }
+                          className="w-full rounded-xl border border-slate-700 bg-[#0b1424] px-3 py-3 text-sm text-white outline-none transition focus:border-indigo-500"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="endDate"
+                          className="mb-2 block text-xs font-medium text-slate-400"
+                        >
+                          To Date
+                        </label>
+
+                        <input
+                          id="endDate"
+                          type="date"
+                          value={endDate}
+                          min={startDate || undefined}
+                          onChange={(event) =>
+                            setEndDate(event.target.value)
+                          }
+                          className="w-full rounded-xl border border-slate-700 bg-[#0b1424] px-3 py-3 text-sm text-white outline-none transition focus:border-indigo-500"
+                        />
+                      </div>
                     </div>
-                  )}
+                  </div>
 
-                  {filteredTransactions.length > 8 && (
-                    <p className="border-t border-slate-800 px-4 py-2 text-center text-xs text-slate-500">
-                      Showing first 8 results. See all results below.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-[#111b2d] p-3 text-slate-400">
-              <Bell size={19} />
-            </div>
-
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-500 font-semibold text-white">
-              R
-            </div>
-          </div>
-        </header>
-
-        {/* Financial Overview */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-white">
-            Financial Overview
-          </h2>
-
-          <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-[#111b2d] px-3 py-2 text-xs text-slate-400">
-            <CalendarDays size={15} />
-            November 2026
-          </div>
-        </div>
-
-        {/* Add Transaction Button */}
-        <div className="mb-6 flex justify-end">
-          <button
-            onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600"
-          >
-            <Plus size={18} />
-            Add Transaction
-          </button>
-        </div>
-
-        {/* Summary Cards */}
-        <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <SummaryCard
-            title="Total Balance"
-            amount={formatCurrency(totalBalance)}
-            change="Live data"
-            type="balance"
-          />
-
-          <SummaryCard
-            title="Total Income"
-            amount={formatCurrency(totalIncome)}
-            change="Live data"
-            type="income"
-          />
-
-          <SummaryCard
-            title="Total Expenses"
-            amount={formatCurrency(totalExpenses)}
-            change="Live data"
-            type="expense"
-          />
-        </section>
-
-        {/* Charts */}
-        <section className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-3">
-          <div className="xl:col-span-2">
-            {loading ? (
-              <div className="rounded-2xl border border-slate-800 bg-[#111b2d] p-8 text-center text-slate-400">
-                Loading chart data...
-              </div>
-            ) : (
-              <ExpenseChart transactions={transactions} />
-            )}
-          </div>
-
-          {!loading && (
-            <CategoryChart transactions={transactions} />
-          )}
-        </section>
-
-        {/* Recent Transactions and Filters */}
-        <section>
-          {loading ? (
-            <div className="rounded-2xl border border-slate-800 bg-[#111b2d] p-8 text-center text-slate-400">
-              Loading transactions...
-            </div>
-          ) : error ? (
-            <div className="rounded-2xl border border-rose-500/30 bg-[#111b2d] p-8 text-center text-rose-400">
-              {error}
-            </div>
-          ) : (
-            <>
-              {/* Filter Panel */}
-              <div className="mb-5 rounded-2xl border border-slate-800 bg-[#111b2d] p-5">
-
-                <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-2">
-                    <Filter size={18} className="text-indigo-400" />
-
+                  {/* Results Information */}
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h2 className="font-semibold text-white">
-                        Filter Transactions
+                      <h2 className="text-lg font-semibold text-white">
+                        Recent Transactions
                       </h2>
 
                       <p className="mt-1 text-xs text-slate-500">
-                        Find transactions using multiple filters
+                        {hasActiveFilters
+                          ? `Showing ${filteredTransactions.length} of ${transactions.length} transactions`
+                          : `${transactions.length} transactions in total`}
                       </p>
                     </div>
+
+                    {hasActiveFilters && (
+                      <span className="rounded-full bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-300">
+                        Filters applied
+                      </span>
+                    )}
                   </div>
 
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-rose-500/50 hover:text-rose-400"
-                    >
-                      <RotateCcw size={14} />
-                      Clear Filters
-                    </button>
-                  )}
-                </div>
-
-                {/* Transaction Type */}
-                <div className="mb-5">
-                  <label className="mb-2 block text-xs font-medium text-slate-400">
-                    Transaction Type
-                  </label>
-
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { label: "All", value: "all" },
-                      { label: "Income", value: "income" },
-                      { label: "Expense", value: "expense" },
-                    ].map((filter) => (
-                      <button
-                        key={filter.value}
-                        type="button"
-                        onClick={() => setTypeFilter(filter.value)}
-                        className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
-                          typeFilter === filter.value
-                            ? "border-indigo-500 bg-indigo-500/15 text-indigo-300"
-                            : "border-slate-700 text-slate-400 hover:bg-slate-800"
-                        }`}
-                      >
-                        {filter.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Category and Date Filters */}
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-
-                  {/* Category */}
-                  <div>
-                    <label
-                      htmlFor="categoryFilter"
-                      className="mb-2 block text-xs font-medium text-slate-400"
-                    >
-                      Category
-                    </label>
-
-                    <select
-                      id="categoryFilter"
-                      value={categoryFilter}
-                      onChange={(event) =>
-                        setCategoryFilter(event.target.value)
-                      }
-                      className="w-full rounded-xl border border-slate-700 bg-[#0b1424] px-3 py-3 text-sm text-white outline-none transition focus:border-indigo-500"
-                    >
-                      <option value="all">All Categories</option>
-
-                      {categories.map((category) => (
-                        <option key={category} value={category}>
-                          {category}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {/* Start Date */}
-                  <div>
-                    <label
-                      htmlFor="startDate"
-                      className="mb-2 block text-xs font-medium text-slate-400"
-                    >
-                      From Date
-                    </label>
-
-                    <input
-                      id="startDate"
-                      type="date"
-                      value={startDate}
-                      max={endDate || undefined}
-                      onChange={(event) =>
-                        setStartDate(event.target.value)
-                      }
-                      className="w-full rounded-xl border border-slate-700 bg-[#0b1424] px-3 py-3 text-sm text-white outline-none transition focus:border-indigo-500"
+                  {/* Transaction Table */}
+                  {filteredTransactions.length > 0 ? (
+                    <TransactionTable
+                      transactions={filteredTransactions}
+                      onEdit={handleEdit}
+                      onDelete={handleDelete}
                     />
-                  </div>
+                  ) : (
+                    <div className="rounded-2xl border border-slate-800 bg-[#111b2d] px-5 py-12 text-center">
+                      <Search
+                        size={28}
+                        className="mx-auto mb-3 text-slate-600"
+                      />
 
-                  {/* End Date */}
-                  <div>
-                    <label
-                      htmlFor="endDate"
-                      className="mb-2 block text-xs font-medium text-slate-400"
-                    >
-                      To Date
-                    </label>
+                      <h3 className="font-semibold text-white">
+                        No transactions found
+                      </h3>
 
-                    <input
-                      id="endDate"
-                      type="date"
-                      value={endDate}
-                      min={startDate || undefined}
-                      onChange={(event) =>
-                        setEndDate(event.target.value)
-                      }
-                      className="w-full rounded-xl border border-slate-700 bg-[#0b1424] px-3 py-3 text-sm text-white outline-none transition focus:border-indigo-500"
-                    />
-                  </div>
-                </div>
-              </div>
+                      <p className="mt-2 text-sm text-slate-500">
+                        Try changing your search or filter selections.
+                      </p>
 
-              {/* Results Information */}
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-lg font-semibold text-white">
-                    Recent Transactions
-                  </h2>
-
-                  <p className="mt-1 text-xs text-slate-500">
-                    {hasActiveFilters
-                      ? `Showing ${filteredTransactions.length} of ${transactions.length} transactions`
-                      : `${transactions.length} transactions in total`}
-                  </p>
-                </div>
-
-                {hasActiveFilters && (
-                  <span className="rounded-full bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-300">
-                    Filters applied
-                  </span>
-                )}
-              </div>
-
-              {/* Transaction Table */}
-              {filteredTransactions.length > 0 ? (
-                <TransactionTable
-                  transactions={filteredTransactions}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                />
-              ) : (
-                <div className="rounded-2xl border border-slate-800 bg-[#111b2d] px-5 py-12 text-center">
-                  <Search
-                    size={28}
-                    className="mx-auto mb-3 text-slate-600"
-                  />
-
-                  <h3 className="font-semibold text-white">
-                    No transactions found
-                  </h3>
-
-                  <p className="mt-2 text-sm text-slate-500">
-                    Try changing your search or filter selections.
-                  </p>
-
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={clearFilters}
-                      className="mt-4 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-600"
-                    >
-                      Clear All Filters
-                    </button>
+                      {hasActiveFilters && (
+                        <button
+                          type="button"
+                          onClick={clearFilters}
+                          className="mt-4 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-600"
+                        >
+                          Clear All Filters
+                        </button>
+                      )}
+                    </div>
                   )}
-                </div>
+                </>
               )}
-            </>
-          )}
-        </section>
+            </section>
 
-        {/* Footer */}
-        <footer className="mt-8 border-t border-slate-800 pt-5 text-center text-xs text-slate-600">
-          ExpenseFlow © 2026. Personal Finance Tracker.
-        </footer>
+            {/* Dashboard Footer */}
+            <footer className="mt-8 border-t border-slate-800 pt-5 text-center text-xs text-slate-600">
+              ExpenseFlow © 2026. Personal Finance Tracker.
+            </footer>
+          </>
+        ) : activePage === "Transactions" ? (
+           <TransactionsPage />
+        ) : activePage === "Reports" ? (
+           <ReportsPage />
+        ) : activePage === "Settings" ? (
+           <SettingsPage />
+        ) : (
+          /* Reports and Settings Placeholder */
+          <div>
+            <p className="text-sm text-slate-400">
+              ExpenseFlow / {activePage}
+            </p>
 
+            <h1 className="mt-2 text-2xl font-bold text-white md:text-3xl">
+              {activePage}
+            </h1>
+
+            <div className="mt-6 rounded-2xl border border-slate-800 bg-[#111b2d] p-8">
+              <h2 className="text-lg font-semibold text-white">
+                {activePage} Page
+              </h2>
+
+              <p className="mt-2 text-sm text-slate-400">
+                This page is under development. We will add its functionality soon.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => setActivePage("Dashboard")}
+                className="mt-6 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600"
+              >
+                Back to Dashboard
+              </button>
+            </div>
+          </div>
+        )}
       </main>
 
-      {/* Add Transaction Form */}
+      {/* Add Transaction Form - Dashboard */}
       {showAddForm && (
         <AddTransactionForm
           onClose={() => setShowAddForm(false)}
@@ -646,7 +693,7 @@ function Dashboard() {
         />
       )}
 
-      {/* Edit Transaction Form */}
+      {/* Edit Transaction Form - Dashboard */}
       {selectedTransaction && (
         <EditTransactionForm
           transaction={selectedTransaction}
@@ -655,7 +702,7 @@ function Dashboard() {
         />
       )}
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation Modal - Dashboard */}
       {transactionToDelete && (
         <div
           className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
