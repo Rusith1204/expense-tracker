@@ -8,6 +8,7 @@ import ExpenseChart from "../components/ExpenseChart";
 import CategoryChart from "../components/CategoryChart";
 import TransactionTable from "../components/TransactionTable";
 import AddTransactionForm from "../components/AddTransactionForm";
+import EditTransactionForm from "../components/EditTransactionForm";
 
 import { getTransactions } from "../services/transactionService";
 
@@ -15,9 +16,11 @@ function Dashboard() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [showAddForm, setShowAddForm] = useState(false);
 
-  // Fetch transactions from backend
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [selectedTransaction, setSelectedTransaction] = useState(null);
+
+  // Fetch transactions
   const fetchTransactions = async () => {
     try {
       setError("");
@@ -34,9 +37,18 @@ function Dashboard() {
     fetchTransactions();
   }, []);
 
-  // Refresh dashboard after adding a transaction
+  // Refresh dashboard after adding or editing
   const handleTransactionAdded = async () => {
     await fetchTransactions();
+  };
+
+  const handleTransactionUpdated = async () => {
+    await fetchTransactions();
+  };
+
+  // Open edit form
+  const handleEdit = (transaction) => {
+    setSelectedTransaction(transaction);
   };
 
   // Calculate totals
@@ -61,8 +73,6 @@ function Dashboard() {
 
   return (
     <div className="flex min-h-screen bg-[#090e1a] text-white">
-
-      {/* Sidebar */}
       <div className="hidden md:block">
         <Sidebar />
       </div>
@@ -72,9 +82,7 @@ function Dashboard() {
         {/* Header */}
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-slate-400">
-              Welcome back!
-            </p>
+            <p className="text-sm text-slate-400">Welcome back!</p>
 
             <h1 className="mt-1 text-2xl font-bold text-white md:text-3xl">
               Dashboard
@@ -176,7 +184,10 @@ function Dashboard() {
               {error}
             </div>
           ) : (
-            <TransactionTable transactions={transactions} />
+            <TransactionTable
+              transactions={transactions}
+              onEdit={handleEdit}
+            />
           )}
         </section>
 
@@ -187,11 +198,20 @@ function Dashboard() {
 
       </main>
 
-      {/* Add Transaction Modal */}
+      {/* Add Form */}
       {showAddForm && (
         <AddTransactionForm
           onClose={() => setShowAddForm(false)}
           onTransactionAdded={handleTransactionAdded}
+        />
+      )}
+
+      {/* Edit Form */}
+      {selectedTransaction && (
+        <EditTransactionForm
+          transaction={selectedTransaction}
+          onClose={() => setSelectedTransaction(null)}
+          onTransactionUpdated={handleTransactionUpdated}
         />
       )}
 

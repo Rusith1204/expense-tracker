@@ -32,3 +32,22 @@ export async function addTransaction(transactionData) {
 
   return result;
 }
+
+// Update an existing transaction
+export async function updateTransaction(id, transactionData) {
+  const response = await fetch(`${API_URL}/${id}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(transactionData),
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message || "Failed to update transaction");
+  }
+
+  return result;
+}
