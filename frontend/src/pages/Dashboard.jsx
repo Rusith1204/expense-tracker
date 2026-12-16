@@ -1,12 +1,13 @@
 
 import { useEffect, useState } from "react";
-import { Bell, CalendarDays, Search } from "lucide-react";
+import { Bell, CalendarDays, Search, Plus } from "lucide-react";
 
 import Sidebar from "../components/Sidebar";
 import SummaryCard from "../components/SummaryCard";
 import ExpenseChart from "../components/ExpenseChart";
 import CategoryChart from "../components/CategoryChart";
 import TransactionTable from "../components/TransactionTable";
+import AddTransactionForm from "../components/AddTransactionForm";
 
 import { getTransactions } from "../services/transactionService";
 
@@ -14,24 +15,31 @@ function Dashboard() {
   const [transactions, setTransactions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showAddForm, setShowAddForm] = useState(false);
 
-  // Fetch transactions from the backend API
+  // Fetch transactions from backend
+  const fetchTransactions = async () => {
+    try {
+      setError("");
+      const data = await getTransactions();
+      setTransactions(data);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchTransactions = async () => {
-      try {
-        const data = await getTransactions();
-        setTransactions(data);
-      } catch (error) {
-        setError(error.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchTransactions();
   }, []);
 
-  // Calculate total income
+  // Refresh dashboard after adding a transaction
+  const handleTransactionAdded = async () => {
+    await fetchTransactions();
+  };
+
+  // Calculate totals
   const totalIncome = transactions
     .filter((transaction) => transaction.type === "income")
     .reduce(
@@ -39,7 +47,6 @@ function Dashboard() {
       0
     );
 
-  // Calculate total expenses
   const totalExpenses = transactions
     .filter((transaction) => transaction.type === "expense")
     .reduce(
@@ -47,15 +54,14 @@ function Dashboard() {
       0
     );
 
-  // Calculate current balance
   const totalBalance = totalIncome - totalExpenses;
 
-  // Format currency
   const formatCurrency = (amount) =>
     `Rs. ${amount.toLocaleString("en-US")}`;
 
   return (
     <div className="flex min-h-screen bg-[#090e1a] text-white">
+
       {/* Sidebar */}
       <div className="hidden md:block">
         <Sidebar />
@@ -107,7 +113,18 @@ function Dashboard() {
           </div>
         </div>
 
-        {/* Summary Cards - Real Database Data */}
+        {/* Add Transaction Button */}
+        <div className="mb-6 flex justify-end">
+          <button
+            onClick={() => setShowAddForm(true)}
+            className="flex items-center gap-2 rounded-xl bg-indigo-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-600"
+          >
+            <Plus size={18} />
+            Add Transaction
+          </button>
+        </div>
+
+        {/* Summary Cards */}
         <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <SummaryCard
             title="Total Balance"
@@ -131,7 +148,7 @@ function Dashboard() {
           />
         </section>
 
-        {/* Charts - Real Database Data */}
+        {/* Charts */}
         <section className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-3">
           <div className="xl:col-span-2">
             {loading ? (
@@ -169,6 +186,15 @@ function Dashboard() {
         </footer>
 
       </main>
+
+      {/* Add Transaction Modal */}
+      {showAddForm && (
+        <AddTransactionForm
+          onClose={() => setShowAddForm(false)}
+          onTransactionAdded={handleTransactionAdded}
+        />
+      )}
+
     </div>
   );
 }
