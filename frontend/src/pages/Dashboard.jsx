@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { Bell, CalendarDays, Search } from "lucide-react";
 
@@ -14,6 +15,7 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // Fetch transactions from the backend API
   useEffect(() => {
     const fetchTransactions = async () => {
       try {
@@ -29,32 +31,49 @@ function Dashboard() {
     fetchTransactions();
   }, []);
 
+  // Calculate total income
   const totalIncome = transactions
-  .filter((transaction) => transaction.type === "income")
-  .reduce((total, transaction) => total + Number(transaction.amount), 0);
+    .filter((transaction) => transaction.type === "income")
+    .reduce(
+      (total, transaction) => total + Number(transaction.amount),
+      0
+    );
 
-const totalExpenses = transactions
-  .filter((transaction) => transaction.type === "expense")
-  .reduce((total, transaction) => total + Number(transaction.amount), 0);
+  // Calculate total expenses
+  const totalExpenses = transactions
+    .filter((transaction) => transaction.type === "expense")
+    .reduce(
+      (total, transaction) => total + Number(transaction.amount),
+      0
+    );
 
-const totalBalance = totalIncome - totalExpenses;
+  // Calculate current balance
+  const totalBalance = totalIncome - totalExpenses;
 
-const formatCurrency = (amount) =>
-  `Rs. ${amount.toLocaleString("en-US")}`;
+  // Format currency
+  const formatCurrency = (amount) =>
+    `Rs. ${amount.toLocaleString("en-US")}`;
 
   return (
     <div className="flex min-h-screen bg-[#090e1a] text-white">
+      {/* Sidebar */}
       <div className="hidden md:block">
         <Sidebar />
       </div>
 
       <main className="min-w-0 flex-1 p-5 md:p-8">
+
+        {/* Header */}
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-slate-400">Welcome back!</p>
+            <p className="text-sm text-slate-400">
+              Welcome back!
+            </p>
+
             <h1 className="mt-1 text-2xl font-bold text-white md:text-3xl">
               Dashboard
             </h1>
+
             <p className="mt-2 text-sm text-slate-500">
               Here's what's happening with your finances.
             </p>
@@ -76,6 +95,7 @@ const formatCurrency = (amount) =>
           </div>
         </header>
 
+        {/* Financial Overview */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold text-white">
             Financial Overview
@@ -87,39 +107,48 @@ const formatCurrency = (amount) =>
           </div>
         </div>
 
+        {/* Summary Cards - Real Database Data */}
         <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-  <SummaryCard
-    title="Total Balance"
-    amount={formatCurrency(totalBalance)}
-    change="Live data"
-    type="balance"
-  />
+          <SummaryCard
+            title="Total Balance"
+            amount={formatCurrency(totalBalance)}
+            change="Live data"
+            type="balance"
+          />
 
-  <SummaryCard
-    title="Total Income"
-    amount={formatCurrency(totalIncome)}
-    change="Live data"
-    type="income"
-  />
+          <SummaryCard
+            title="Total Income"
+            amount={formatCurrency(totalIncome)}
+            change="Live data"
+            type="income"
+          />
 
-  <SummaryCard
-    title="Total Expenses"
-    amount={formatCurrency(totalExpenses)}
-    change="Live data"
-    type="expense"
-  />
-</section>
+          <SummaryCard
+            title="Total Expenses"
+            amount={formatCurrency(totalExpenses)}
+            change="Live data"
+            type="expense"
+          />
         </section>
 
+        {/* Charts - Real Database Data */}
         <section className="mb-8 grid grid-cols-1 gap-5 xl:grid-cols-3">
           <div className="xl:col-span-2">
-            <ExpenseChart />
+            {loading ? (
+              <div className="rounded-2xl border border-slate-800 bg-[#111b2d] p-8 text-center text-slate-400">
+                Loading chart data...
+              </div>
+            ) : (
+              <ExpenseChart transactions={transactions} />
+            )}
           </div>
 
-          <CategoryChart />
+          {!loading && (
+            <CategoryChart transactions={transactions} />
+          )}
         </section>
 
+        {/* Recent Transactions */}
         <section>
           {loading ? (
             <div className="rounded-2xl border border-slate-800 bg-[#111b2d] p-8 text-center text-slate-400">
@@ -134,9 +163,11 @@ const formatCurrency = (amount) =>
           )}
         </section>
 
+        {/* Footer */}
         <footer className="mt-8 border-t border-slate-800 pt-5 text-center text-xs text-slate-600">
           ExpenseFlow © 2026. Personal Finance Tracker.
         </footer>
+
       </main>
     </div>
   );
